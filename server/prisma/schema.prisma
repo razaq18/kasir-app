@@ -1,0 +1,184 @@
+// Prisma Schema untuk MySQL (Laragon)
+
+
+generator client {
+
+  provider = "prisma-client-js"
+
+}
+
+
+datasource db {
+
+  provider = "mysql"   // ← MYSQL, bukan "postgresql"
+
+  url      = env("DATABASE_URL")
+
+}
+
+
+// ═══ USER ════════════════════════════════════════════
+
+model User {
+
+  id        String   @id @default(uuid()) @db.VarChar(36)  // ← VarChar(36), bukan @db.Uuid()
+
+  name      String
+
+  email     String   @unique
+
+  password  String   // disimpan sebagai hash bcrypt
+
+  role      Role     @default(KASIR)
+
+  isActive  Boolean  @default(true)
+
+  createdAt DateTime @default(now()) @db.DateTime(0)  // ← @db.DateTime(0) untuk MySQL
+
+  updatedAt DateTime @updatedAt        @db.DateTime(0)  // ← @db.DateTime(0) untuk MySQL
+
+  orders    Order[]
+
+}
+
+
+// ═══ MENU ════════════════════════════════════════════
+
+model Menu {
+
+  id          String      @id @default(uuid()) @db.VarChar(36)
+
+  name        String
+
+  price       Decimal     @db.Decimal(10, 2)  // contoh: 15000.00
+
+  category    String
+
+  imageUrl    String?     @db.Text         // nullable, bisa kosong
+
+  isAvailable Boolean     @default(true)
+
+  createdAt   DateTime    @default(now()) @db.DateTime(0)
+
+  orderItems  OrderItem[]
+
+}
+
+
+// ═══ TABLE (Meja Restoran) ════════════════════════════
+
+model Table {
+
+  id       String      @id @default(uuid()) @db.VarChar(36)
+
+  tableNo  String      @unique  // "A1", "A2", "VIP-1", dll
+
+  capacity Int         @default(4)
+
+  status   TableStatus @default(AVAILABLE)
+
+  orders   Order[]
+
+}
+
+
+// ═══ ORDER ═══════════════════════════════════════════
+
+model Order {
+
+  id          String      @id @default(uuid()) @db.VarChar(36)
+
+  orderNo     String      @unique           // "ORD-20240101-001"
+
+  tableId     String      @db.VarChar(36)  // foreign key → harus sama tipe dengan Table.id
+
+  kasirId     String      @db.VarChar(36)  // foreign key → harus sama tipe dengan User.id
+
+  status      OrderStatus @default(OPEN)
+
+  totalAmount Decimal     @default(0) @db.Decimal(10, 2)
+
+  createdAt   DateTime    @default(now()) @db.DateTime(0)
+
+  updatedAt   DateTime    @updatedAt        @db.DateTime(0)
+
+  table       Table       @relation(fields: [tableId],  references: [id])
+
+  kasir       User        @relation(fields: [kasirId],  references: [id])
+
+  items       OrderItem[]
+
+  payment     Payment?
+
+}
+
+
+// ═══ ORDER ITEM ═══════════════════════════════════════
+
+model OrderItem {
+
+  id      String  @id @default(uuid()) @db.VarChar(36)
+
+  orderId String  @db.VarChar(36)
+
+  menuId  String  @db.VarChar(36)
+
+  qty     Int     @default(1)
+
+  price   Decimal @db.Decimal(10, 2)  // snapshot harga saat dipesan
+
+  note    String? @db.Text              // "tidak pedas", "extra saos", dll
+
+  order   Order   @relation(fields: [orderId], references: [id])
+
+  menu    Menu    @relation(fields: [menuId],  references: [id])
+
+}
+
+
+// ═══ PAYMENT ══════════════════════════════════════════
+
+model Payment {
+
+  id      String        @id @default(uuid()) @db.VarChar(36)
+
+  orderId String        @unique @db.VarChar(36)
+
+  method  PaymentMethod
+
+  amount  Decimal       @db.Decimal(10, 2)
+
+  change  Decimal       @default(0) @db.Decimal(10, 2)  // kembalian
+
+  paidAt  DateTime      @default(now()) @db.DateTime(0)
+
+  order   Order         @relation(fields: [orderId], references: [id])
+
+}
+
+
+// ═══ ENUM ═════════════════════════════════════════════
+
+// Di MySQL, Prisma menyimpan enum sebagai VARCHAR — tetap berfungsi normal
+
+enum Role {
+  ADMIN
+  KASIR
+}
+
+enum OrderStatus {
+  OPEN
+  PAID
+  CANCELLED
+}
+
+enum TableStatus {
+  AVAILABLE
+  OCCUPIED
+}
+
+enum PaymentMethod {
+  CASH
+  QRIS
+  TRANSFER
+}

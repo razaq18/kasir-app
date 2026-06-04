@@ -1,0 +1,8 @@
+export const ok = (res, data, message = 'Berhasil', status = 200) => {
+  res.status(status).json({ success: true, message, data })
+}
+
+
+export const fail = (res, message = 'Terjadi kesalahan', status = 400) => {
+  res.status(status).json({ success: false, message })
+}

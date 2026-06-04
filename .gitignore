@@ -1,0 +1,22 @@
+# Folder dependencies (bisa sangat besar, jangan di-commit)
+
+node_modules/
+
+
+# File environment variable (RAHASIA! jangan pernah di-commit)
+
+.env
+.env.local
+.env.production
+
+# Folder build hasil compile (bisa di-generate ulang)
+
+dist/
+build/
+
+
+# File sistem operasi
+
+.DS_Store
+
+Thumbs.db
